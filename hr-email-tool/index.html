@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HR Email Response Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet" />
+    <!-- EmailJS SDK (optional – configure to actually send emails) -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .header-gradient {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #1e40af 100%);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1d4ed8, #1e40af);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #b91c1c, #991b1b);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #059669, #047857);
+        }
+
+        .btn-success:hover {
+            background: linear-gradient(135deg, #047857, #065f46);
+        }
+
+        .status-selected {
+            border-color: #22c55e;
+            background: #f0fdf4;
+        }
+
+        .status-rejected {
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        .modal-backdrop {
+            backdrop-filter: blur(6px);
+            background: rgba(0, 0, 0, 0.55);
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.97);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.97);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        label.radio-card {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        label.radio-card:hover {
+            transform: translateY(-1px);
+        }
+
+        .template-box {
+            font-family: 'Georgia', serif;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100">
+
+    <!-- Header -->
+    <header class="header-gradient shadow-xl">
+        <div class="max-w-3xl mx-auto px-4 py-5 flex items-center gap-3">
+            <div class="bg-white/15 rounded-xl p-2">
+                <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-white text-xl font-bold tracking-wide">HR Email Response Tool</h1>
+                <p class="text-blue-300 text-xs">Send candidate selection / rejection emails instantly</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 py-8 space-y-5">
+
+        <!-- EmailJS Config Notice -->
+        <div id="emailjsNotice"
+            class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800 flex gap-3 items-start">
+            <span class="text-xl">⚙️</span>
+            <div>
+                <strong>Email Sending Setup (Optional)</strong><br />
+                To actually send emails, create a free <a href="https://www.emailjs.com" target="_blank"
+                    class="underline font-semibold">EmailJS account</a> and
+                fill in your <code class="bg-amber-100 px-1 rounded text-xs">SERVICE_ID</code>, <code
+                    class="bg-amber-100 px-1 rounded text-xs">TEMPLATE_ID</code>, and
+                <code class="bg-amber-100 px-1 rounded text-xs">PUBLIC_KEY</code> in the <code
+                    class="bg-amber-100 px-1 rounded text-xs">&lt;script&gt;</code> at the bottom.
+                The Preview feature works without any setup.
+                <button onclick="document.getElementById('emailjsNotice').remove()"
+                    class="ml-2 text-amber-500 hover:text-amber-700 font-bold">✕</button>
+            </div>
+        </div>
+
+        <!-- Form Card -->
+        <div class="glass rounded-2xl shadow-lg border border-blue-100 p-6">
+            <h2 class="text-sm font-semibold text-blue-800 mb-5 flex items-center gap-2">
+                <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
+                Candidate Details
+            </h2>
+
+            <!-- Status Radio Buttons -->
+            <div class="mb-5">
+                <p class="text-xs font-semibold text-gray-600 mb-2">Candidate Status <span class="text-red-500">*</span>
+                </p>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="radio-card status-selected border-2 rounded-xl p-3 flex items-center gap-3"
+                        id="cardSelected">
+                        <input type="radio" name="status" value="selected" id="statusSelected"
+                            class="accent-green-500 w-4 h-4" onchange="onStatusChange()" />
+                        <div>
+                            <p class="text-sm font-semibold text-green-700">✅ Selected</p>
+                            <p class="text-xs text-green-500">Send offer / next-step email</p>
+                        </div>
+                    </label>
+                    <label class="radio-card status-rejected border-2 rounded-xl p-3 flex items-center gap-3"
+                        id="cardRejected">
+                        <input type="radio" name="status" value="rejected" id="statusRejected"
+                            class="accent-red-500 w-4 h-4" onchange="onStatusChange()" />
+                        <div>
+                            <p class="text-sm font-semibold text-red-700">❌ Rejected</p>
+                            <p class="text-xs text-red-400">Send regret / rejection email</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Input Fields -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Candidate Name <span
+                            class="text-red-500">*</span></label>
+                    <input id="candName" type="text" placeholder="e.g. Rahul Sharma"
+                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50" />
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Candidate Email <span
+                            class="text-red-500">*</span></label>
+                    <input id="candEmail" type="email" placeholder="rahul@example.com"
+                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50" />
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Position Applied <span
+                            class="text-red-500">*</span></label>
+                    <input id="candPos" type="text" placeholder="e.g. Frontend Developer"
+                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50" />
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Interview Date (Optional)</label>
+                    <input id="interviewDate" type="date"
+                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50" />
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Additional Note (Optional)</label>
+                    <textarea id="addNote" rows="2" placeholder="e.g. Please confirm your availability by Friday..."
+                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50 resize-none"></textarea>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-3 mt-6">
+                <button onclick="previewEmail()"
+                    class="btn-primary text-white font-semibold py-2.5 px-6 rounded-lg shadow hover:shadow-md transition-all flex-1 flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                    Preview Email
+                </button>
+                <button onclick="resetForm()"
+                    class="bg-gray-200 text-gray-700 font-semibold py-2.5 px-5 rounded-lg hover:bg-gray-300 transition-all">
+                    Reset
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Preview Modal -->
+    <div id="previewModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="modal-backdrop absolute inset-0" onclick="closeModal()"></div>
+        <div class="glass rounded-2xl shadow-2xl w-full max-w-xl relative z-10 fade-in overflow-hidden">
+            <!-- Modal Header -->
+            <div id="modalHeader" class="px-6 py-4 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-white text-base" id="modalTitle">Email Preview</h3>
+                    <p class="text-sm text-white/70" id="modalSubtitle">Review the email before sending</p>
+                </div>
+                <button onclick="closeModal()"
+                    class="text-white/70 hover:text-white text-2xl font-bold transition-colors">✕</button>
+            </div>
+            <!-- Email Meta -->
+            <div class="px-6 pt-2 pb-3 bg-white border-b border-gray-100">
+                <div class="text-xs text-gray-500 space-y-1">
+                    <p><span class="font-semibold text-gray-700">To:</span> <span id="prevTo"></span></p>
+                    <p><span class="font-semibold text-gray-700">Subject:</span> <span id="prevSubject"></span></p>
+                </div>
+            </div>
+            <!-- Email Body -->
+            <div class="px-6 py-4 bg-white">
+                <div id="prevBody" class="template-box text-sm text-gray-700 whitespace-pre-line"></div>
+            </div>
+            <!-- Modal Actions -->
+            <div class="px-6 py-4 bg-gray-50 border-t flex flex-col sm:flex-row gap-3">
+                <button id="sendBtn" onclick="sendEmail()"
+                    class="btn-success text-white font-semibold py-2.5 px-6 rounded-lg shadow hover:shadow-md transition-all flex-1 flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                    </svg>
+                    Send Email
+                </button>
+                <button onclick="closeModal()"
+                    class="bg-gray-200 text-gray-700 font-semibold py-2.5 px-5 rounded-lg hover:bg-gray-300 transition-all">
+                    Edit
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast"
+        class="fixed bottom-6 right-6 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-medium translate-y-20 opacity-0 transition-all duration-500 z-50 flex items-center gap-2">
+        <span id="toastIcon"></span><span id="toastMsg"></span>
+    </div>
+
+    <script>
+        // ====================================================
+        // EmailJS CONFIG – Fill in your credentials here
+        // ====================================================
+        const EMAILJS_PUBLIC_KEY = 'YOUR_PUBLIC_KEY';   // e.g. 'abc123XYZ'
+        const EMAILJS_SERVICE_ID = 'YOUR_SERVICE_ID';   // e.g. 'service_xxxx'
+        const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';  // e.g. 'template_xxxx'
+        // ====================================================
+
+        const TEMPLATES = {
+            selected: {
+                subject: (pos) => `Congratulations! You've been selected for ${pos}`,
+                body: (name, pos, note) =>
+                    `Dear ${name},
+
+We are pleased to inform you that after careful consideration of your application and interview performance, you have been selected for the position of ${pos} at our company.
+
+We were truly impressed by your skills, enthusiasm, and the experience you bring. We believe you will be a great addition to our team.
+
+${note ? `📌 Note: ${note}\n\n` : ''}Please reply to this email within 3 business days to confirm your acceptance.
+
+We look forward to welcoming you aboard!
+
+Warm regards,
+HR Team
+Sparsh Innovators`,
+                color: 'from-green-600 to-emerald-700',
+                badge: '🎉 Selection Email'
+            },
+            rejected: {
+                subject: (pos) => `Regarding Your Application for ${pos}`,
+                body: (name, pos, note) =>
+                    `Dear ${name},
+
+Thank you for taking the time to apply for the position of ${pos} at our company and for participating in our interview process.
+
+After careful consideration, we regret to inform you that we have decided to move forward with other candidates whose experience more closely aligns with our current requirements.
+
+${note ? `📌 Note: ${note}\n\n` : ''}We genuinely appreciate your interest in joining our team and encourage you to apply for future opportunities that may be a better fit.
+
+We wish you all the best in your career journey.
+
+Best regards,
+HR Team
+Sparsh Innovators`,
+                color: 'from-red-600 to-rose-700',
+                badge: '📩 Rejection Email'
+            }
+        };
+
+        function onStatusChange() {
+            // Visual highlight for selected radio card
+            const sel = document.getElementById('statusSelected').checked;
+            document.getElementById('cardSelected').style.transform = sel ? 'scale(1.02)' : '';
+            document.getElementById('cardRejected').style.transform = !sel ? 'scale(1.02)' : '';
+        }
+
+        function getStatus() {
+            const sel = document.querySelector('input[name="status"]:checked');
+            return sel ? sel.value : null;
+        }
+
+        function validate() {
+            const name = document.getElementById('candName').value.trim();
+            const email = document.getElementById('candEmail').value.trim();
+            const pos = document.getElementById('candPos').value.trim();
+            const status = getStatus();
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!status) { showToast('Please select a status (Selected or Rejected)', false); return false; }
+            if (!name) { showToast('Please enter the candidate name', false); return false; }
+            if (!email || !emailRegex.test(email)) { showToast('Please enter a valid email address', false); return false; }
+            if (!pos) { showToast('Please enter the position applied', false); return false; }
+            return true;
+        }
+
+        function previewEmail() {
+            if (!validate()) return;
+            const name = document.getElementById('candName').value.trim();
+            const email = document.getElementById('candEmail').value.trim();
+            const pos = document.getElementById('candPos').value.trim();
+            const note = document.getElementById('addNote').value.trim();
+            const status = getStatus();
+            const tmpl = TEMPLATES[status];
+
+            document.getElementById('prevTo').textContent = `${name} <${email}>`;
+            document.getElementById('prevSubject').textContent = tmpl.subject(pos);
+            document.getElementById('prevBody').textContent = tmpl.body(name, pos, note);
+            document.getElementById('modalHeader').className = `px-6 py-4 flex items-center justify-between bg-gradient-to-r ${tmpl.color}`;
+            document.getElementById('modalTitle').textContent = tmpl.badge;
+            document.getElementById('modalSubtitle').textContent = `To: ${email}`;
+
+            document.getElementById('previewModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('previewModal').classList.add('hidden');
+        }
+
+        async function sendEmail() {
+            const btn = document.getElementById('sendBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg> Sending...';
+
+            if (EMAILJS_PUBLIC_KEY === 'YOUR_PUBLIC_KEY') {
+                // Demo mode – simulate sending
+                await new Promise(r => setTimeout(r, 1500));
+                closeModal();
+                showToast('✅ Email sent successfully! (Demo mode – configure EmailJS to send real emails)', true);
+                btn.disabled = false;
+                btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg> Send Email';
+                return;
+            }
+
+            // Real EmailJS send
+            emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+            const name = document.getElementById('candName').value.trim();
+            const email = document.getElementById('candEmail').value.trim();
+            const pos = document.getElementById('candPos').value.trim();
+            const note = document.getElementById('addNote').value.trim();
+            const status = getStatus();
+            const tmpl = TEMPLATES[status];
+
+            try {
+                await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+                    to_name: name,
+                    to_email: email,
+                    subject: tmpl.subject(pos),
+                    message: tmpl.body(name, pos, note)
+                });
+                closeModal();
+                showToast('✅ Email sent successfully!', true);
+                resetForm();
+            } catch (err) {
+                showToast('❌ Failed to send. Check your EmailJS config.', false);
+            }
+            btn.disabled = false;
+            btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg> Send Email';
+        }
+
+        function resetForm() {
+            document.getElementById('candName').value = '';
+            document.getElementById('candEmail').value = '';
+            document.getElementById('candPos').value = '';
+            document.getElementById('interviewDate').value = '';
+            document.getElementById('addNote').value = '';
+            document.querySelectorAll('input[name="status"]').forEach(r => r.checked = false);
+            document.getElementById('cardSelected').style.transform = '';
+            document.getElementById('cardRejected').style.transform = '';
+        }
+
+        function showToast(msg, success) {
+            const t = document.getElementById('toast');
+            t.className = `fixed bottom-6 right-6 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-medium transition-all duration-500 z-50 flex items-center gap-2 ${success ? 'bg-green-600' : 'bg-red-500'}`;
+            document.getElementById('toastMsg').textContent = msg;
+            t.classList.remove('translate-y-20', 'opacity-0');
+            t.classList.add('translate-y-0', 'opacity-100');
+            setTimeout(() => {
+                t.classList.add('translate-y-20', 'opacity-0');
+                t.classList.remove('translate-y-0', 'opacity-100');
+            }, 4000);
+        }
+    </script>
+</body>
+
+</html>

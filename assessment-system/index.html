@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Candidate Technical Assessment System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .lang-card {
+            transition: all 0.2s;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .lang-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .lang-card.selected {
+            border-color: #6366f1;
+            background: linear-gradient(135deg, #eef2ff, #ede9fe);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+        }
+
+        .opt-btn {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .opt-btn:hover:not(.selected-opt):not(.correct-opt):not(.wrong-opt) {
+            border-color: #6366f1;
+            background: #f5f3ff;
+        }
+
+        .opt-btn.selected-opt {
+            border-color: #6366f1;
+            background: #eef2ff;
+        }
+
+        .opt-btn.correct-opt {
+            border-color: #22c55e !important;
+            background: #f0fdf4 !important;
+        }
+
+        .opt-btn.wrong-opt {
+            border-color: #ef4444 !important;
+            background: #fef2f2 !important;
+        }
+
+        .progress-bar {
+            transition: width 0.4s ease;
+        }
+
+        .timer-ring {
+            transition: stroke-dashoffset 1s linear;
+        }
+
+        input[type="file"] {
+            cursor: pointer;
+        }
+
+        .drop-zone {
+            border: 2px dashed #a5b4fc;
+            transition: all 0.2s;
+        }
+
+        .drop-zone.drag-over {
+            border-color: #6366f1;
+            background: #eef2ff;
+        }
+
+        .fade {
+            animation: fadeSlide 0.35s ease;
+        }
+
+        @keyframes fadeSlide {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .header-bg {
+            background: linear-gradient(135deg, #312e81 0%, #4f46e5 50%, #7c3aed 100%);
+        }
+
+        .btn-indigo {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+        }
+
+        .btn-indigo:hover {
+            background: linear-gradient(135deg, #4f46e5, #4338ca);
+        }
+
+        .btn-purple {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+        }
+
+        .btn-purple:hover {
+            background: linear-gradient(135deg, #7c3aed, #6d28d9);
+        }
+
+        .score-ring-bg {
+            fill: none;
+            stroke: #e5e7eb;
+            stroke-width: 10;
+        }
+
+        .score-ring-fg {
+            fill: none;
+            stroke-width: 10;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1.2s ease;
+        }
+
+        .emoji-bounce {
+            animation: bounce 0.6s ease;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: scale(1)
+            }
+
+            50% {
+                transform: scale(1.3)
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-fuchsia-50">
+
+    <!-- HEADER -->
+    <header class="header-bg shadow-xl mb-8">
+        <div class="max-w-4xl mx-auto px-4 py-5 flex items-center gap-3">
+            <div class="bg-white/20 rounded-xl p-2">
+                <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-white text-xl font-bold tracking-wide">Technical Assessment System</h1>
+                <p class="text-indigo-300 text-xs">Candidate shortlisting via skill-based MCQ assessment</p>
+            </div>
+        </div>
+        <!-- Step Breadcrumb -->
+        <div class="max-w-4xl mx-auto px-4 pb-4 flex items-center gap-2 text-xs">
+            <span id="bc1" class="text-white font-semibold">① Select Languages</span>
+            <span class="text-indigo-400 mx-1">›</span>
+            <span id="bc2" class="text-indigo-400">② Take Assessment</span>
+            <span class="text-indigo-400 mx-1">›</span>
+            <span id="bc3" class="text-indigo-400">③ View Results</span>
+        </div>
+    </header>
+
+    <!-- ═══════════════════════════════════════════════ PAGE 1: Language Selection ══ -->
+    <div id="page1" class="page active max-w-4xl mx-auto px-4 pb-10">
+        <div class="bg-white rounded-2xl shadow-lg border border-indigo-100 p-6">
+            <h2 class="text-lg font-bold text-gray-800 mb-1">Select Your Programming Languages</h2>
+            <p class="text-sm text-gray-500 mb-5">Choose one or more languages. Your quiz will include questions from
+                all selected languages.</p>
+
+            <div id="langGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-6"></div>
+
+            <div class="flex items-center justify-between flex-wrap gap-3">
+                <p id="selCount" class="text-sm text-indigo-600 font-semibold">0 language(s) selected</p>
+                <button id="startBtn" onclick="startTest()"
+                    class="btn-indigo text-white font-bold py-3 px-8 rounded-xl shadow-md hover:shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                    disabled>
+                    Start Assessment →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════ PAGE 2: Quiz ══ -->
+    <div id="page2" class="page max-w-2xl mx-auto px-4 pb-10">
+        <div class="bg-white rounded-2xl shadow-lg border border-indigo-100 overflow-hidden">
+            <!-- Quiz Header -->
+            <div class="header-bg px-5 py-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span id="quizLangBadge"
+                        class="text-xs bg-white/20 text-white rounded-full px-3 py-1 font-medium"></span>
+                    <!-- SVG Timer Ring -->
+                    <div class="flex items-center gap-2">
+                        <svg width="44" height="44" viewBox="0 0 44 44">
+                            <circle class="score-ring-bg" cx="22" cy="22" r="17" />
+                            <circle id="timerRing" class="score-ring-fg" cx="22" cy="22" r="17" stroke="#a5b4fc"
+                                stroke-dasharray="106.8" stroke-dashoffset="0" transform="rotate(-90 22 22)" />
+                            <text id="timerText" x="22" y="27" text-anchor="middle" class="text-xs" fill="white"
+                                font-size="12" font-weight="700"></text>
+                        </svg>
+                    </div>
+                </div>
+                <!-- Progress Bar -->
+                <div class="flex items-center gap-2 text-xs text-white/80 mb-1">
+                    <span id="qProgress">Q 1 of 10</span>
+                    <div class="flex-1 bg-white/20 rounded-full h-1.5">
+                        <div id="progressBar" class="progress-bar bg-white h-1.5 rounded-full" style="width:10%"></div>
+                    </div>
+                    <span id="scoreDisplay" class="font-semibold text-white">Score: 0</span>
+                </div>
+            </div>
+
+            <!-- Question -->
+            <div class="px-5 py-5 fade" id="questionArea">
+                <p class="text-xs font-semibold text-indigo-400 uppercase tracking-wider mb-2" id="qLang"></p>
+                <h3 class="text-base font-semibold text-gray-800 mb-4 leading-relaxed" id="qText"></h3>
+                <div id="optionsArea" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Nav Buttons -->
+            <div class="px-5 pb-5 flex justify-between gap-3">
+                <button id="prevBtn" onclick="prevQ()"
+                    class="bg-gray-100 text-gray-600 font-semibold py-2.5 px-5 rounded-lg hover:bg-gray-200 transition-all text-sm disabled:opacity-40"
+                    disabled>
+                    ← Previous
+                </button>
+                <button id="nextBtn" onclick="nextQ()"
+                    class="btn-indigo text-white font-semibold py-2.5 px-6 rounded-lg shadow hover:shadow-md transition-all text-sm">
+                    Next →
+                </button>
+                <button id="submitBtn" onclick="submitTest()"
+                    class="btn-purple text-white font-bold py-2.5 px-6 rounded-lg shadow hover:shadow-md transition-all text-sm hidden">
+                    Submit Test ✓
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════ PAGE 3: Results ══ -->
+    <div id="page3" class="page max-w-2xl mx-auto px-4 pb-10">
+        <div class="bg-white rounded-2xl shadow-lg border border-indigo-100 overflow-hidden">
+            <!-- Result Header -->
+            <div id="resultHeader" class="px-6 py-8 text-center">
+                <div class="text-6xl mb-3 emoji-bounce" id="resultEmoji"></div>
+                <h2 class="text-2xl font-extrabold text-white mb-1" id="resultTitle"></h2>
+                <p class="text-white/80 text-sm" id="resultSubtitle"></p>
+            </div>
+
+            <!-- Score Circle + Stats -->
+            <div class="px-6 py-6">
+                <div class="flex flex-col sm:flex-row items-center gap-6 mb-6">
+                    <!-- Score Ring -->
+                    <div class="flex-shrink-0 relative">
+                        <svg width="140" height="140" viewBox="0 0 140 140">
+                            <circle fill="none" stroke="#f3f4f6" stroke-width="14" cx="70" cy="70" r="56" />
+                            <circle id="scoreRing" fill="none" stroke-width="14" cx="70" cy="70" r="56"
+                                stroke-linecap="round" stroke-dasharray="351.9" stroke-dashoffset="351.9"
+                                transform="rotate(-90 70 70)" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="scorePct" class="text-3xl font-extrabold text-gray-800"></span>
+                            <span class="text-xs text-gray-500 font-medium">Score</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 grid grid-cols-3 gap-3 text-center">
+                        <div class="bg-indigo-50 rounded-xl p-3">
+                            <p class="text-2xl font-bold text-indigo-600" id="statTotal"></p>
+                            <p class="text-xs text-indigo-400 font-medium">Total Qs</p>
+                        </div>
+                        <div class="bg-green-50 rounded-xl p-3">
+                            <p class="text-2xl font-bold text-green-600" id="statCorrect"></p>
+                            <p class="text-xs text-green-400 font-medium">Correct</p>
+                        </div>
+                        <div class="bg-red-50 rounded-xl p-3">
+                            <p class="text-2xl font-bold text-red-500" id="statWrong"></p>
+                            <p class="text-xs text-red-400 font-medium">Incorrect</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Threshold info -->
+                <div class="bg-indigo-50 rounded-xl p-3 text-xs text-indigo-700 mb-5 flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Passing threshold is <strong>60%</strong>. Candidates who pass can upload their resume for
+                    shortlisting.
+                </div>
+
+                <!-- PASS: Resume Upload -->
+                <div id="resumeSection" class="hidden">
+                    <div class="border-t pt-5">
+                        <h3 class="text-sm font-bold text-gray-700 mb-3 flex items-center gap-2">
+                            <span class="text-green-500">✅</span> Upload Your Resume
+                        </h3>
+                        <div id="dropZone"
+                            class="drop-zone rounded-xl p-6 text-center cursor-pointer hover:bg-indigo-50 transition-all"
+                            onclick="document.getElementById('resumeInput').click()"
+                            ondragover="event.preventDefault(); this.classList.add('drag-over')"
+                            ondragleave="this.classList.remove('drag-over')" ondrop="handleDrop(event)">
+                            <div class="text-4xl mb-2">📄</div>
+                            <p class="text-sm font-semibold text-gray-600">Drop your resume here or <span
+                                    class="text-indigo-600 underline">browse</span></p>
+                            <p class="text-xs text-gray-400 mt-1">Accepted: PDF, DOC, DOCX · Max 5 MB</p>
+                        </div>
+                        <input type="file" id="resumeInput" accept=".pdf,.doc,.docx" class="hidden"
+                            onchange="handleFile(this.files[0])" />
+                        <div id="fileInfo"
+                            class="hidden mt-3 bg-green-50 border border-green-200 rounded-xl p-3 flex items-center gap-3">
+                            <span class="text-2xl">📎</span>
+                            <div class="flex-1 min-w-0">
+                                <p id="fileName" class="text-sm font-semibold text-gray-800 truncate"></p>
+                                <p id="fileSize" class="text-xs text-gray-500"></p>
+                            </div>
+                            <button onclick="removeFile()"
+                                class="text-red-400 hover:text-red-600 text-lg font-bold">✕</button>
+                        </div>
+                        <button id="uploadBtn" onclick="submitResume()"
+                            class="btn-indigo text-white font-bold py-3 px-8 rounded-xl shadow-md hover:shadow-lg transition-all mt-4 w-full disabled:opacity-40 disabled:cursor-not-allowed"
+                            disabled>
+                            Submit Resume →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- FAIL: Try Again -->
+                <div id="failSection" class="hidden text-center">
+                    <div class="border-t pt-5">
+                        <div class="text-5xl mb-3">😔</div>
+                        <p class="text-gray-600 text-sm mb-2">You didn't reach the passing threshold this time.</p>
+                        <p class="text-gray-500 text-xs mb-5">Review your weak areas and try again later. You've got
+                            this!</p>
+                    </div>
+                </div>
+
+                <!-- Retake Button -->
+                <button onclick="retakeTest()"
+                    class="w-full mt-4 bg-gray-100 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-200 transition-all text-sm">
+                    🔄 Retake Assessment
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resume success toast -->
+    <div id="toast"
+        class="fixed bottom-6 right-6 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-medium translate-y-20 opacity-0 transition-all duration-500 z-50">
+    </div>
+
+    <script>
+        // ─────────────────────────────────────────────────────────────────────────────
+        // QUESTION BANK (10+ per language, shuffled per session)
+        // ─────────────────────────────────────────────────────────────────────────────
+        const QB = {
+            JavaScript: [
+                { q: "What is the output of: console.log(typeof typeof 1)?", opts: ["number", "string", "undefined", "object"], ans: 1 },
+                { q: "Which keyword is used to declare a block-scoped variable?", opts: ["var", "let", "both", "function"], ans: 1 },
+                { q: "What does '===' check in JavaScript?", opts: ["Value only", "Type only", "Value and type", "None"], ans: 2 },
+                { q: "What is a closure?", opts: ["A loop construct", "A function with access to outer scope", "A class method", "An array method"], ans: 1 },
+                { q: "Which method converts JSON string to object?", opts: ["JSON.parse()", "JSON.stringify()", "JSON.convert()", "JSON.decode()"], ans: 0 },
+                { q: "What is the output of [1,2,3].map(x => x*2)?", opts: ["[2,4,6]", "[1,2,3]", "undefined", "Error"], ans: 0 },
+                { q: "Which event fires when the DOM is fully loaded?", opts: ["onload", "DOMContentLoaded", "ready", "init"], ans: 1 },
+                { q: "What does 'async/await' simplify?", opts: ["Loops", "Promise chains", "DOM manipulation", "Data types"], ans: 1 },
+                { q: "How do you prevent default browser behavior on a form?", opts: ["event.stop()", "event.preventDefault()", "return null", "form.cancel()"], ans: 1 },
+                { q: "What does the spread operator (...) do?", opts: ["Creates loops", "Expands iterables", "Defines classes", "Handles errors"], ans: 1 },
+                { q: "Which built-in method removes the last element of an array?", opts: ["shift()", "pop()", "splice()", "slice()"], ans: 1 },
+                { q: "What is 'NaN' in JavaScript?", opts: ["Null and Null", "Not a Number", "New Node", "Native Array Number"], ans: 1 },
+            ],
+            Python: [
+                { q: "What is the output of type(3.14)?", opts: ["int", "float", "double", "number"], ans: 1 },
+                { q: "Which keyword is used to define a function in Python?", opts: ["function", "def", "fn", "define"], ans: 1 },
+                { q: "What does 'self' refer to in a Python class?", opts: ["Parent class", "Current instance", "Global variable", "Module"], ans: 1 },
+                { q: "What is the difference between a list and a tuple?", opts: ["Lists are immutable", "Tuples are mutable", "Lists are mutable, tuples are not", "No difference"], ans: 2 },
+                { q: "Which data type is immutable in Python?", opts: ["list", "dict", "set", "tuple"], ans: 3 },
+                { q: "What does len() return for 'hello'?", opts: ["4", "5", "6", "Error"], ans: 1 },
+                { q: "What is a dictionary in Python?", opts: ["Ordered list", "Key-value store", "A class", "A loop type"], ans: 1 },
+                { q: "How do you handle exceptions in Python?", opts: ["try-catch", "try-except", "on-error", "handle-err"], ans: 1 },
+                { q: "What is list comprehension?", opts: ["A sorted list", "A concise way to create lists", "A type of class", "A module"], ans: 1 },
+                { q: "Which built-in function returns sorted list without modifying original?", opts: ["list.sort()", "sorted()", "arrange()", "order()"], ans: 1 },
+                { q: "What does 'pass' do in Python?", opts: ["Skips function", "Exits loop", "Is a null operation", "Raises error"], ans: 2 },
+                { q: "What is a lambda function?", opts: ["Named function", "Anonymous one-line function", "Class method", "Module function"], ans: 1 },
+            ],
+            Java: [
+                { q: "What is the size of an int in Java?", opts: ["2 bytes", "4 bytes", "8 bytes", "Platform-dependent"], ans: 1 },
+                { q: "Which keyword prevents overriding in Java?", opts: ["static", "abstract", "final", "private"], ans: 2 },
+                { q: "What is JVM?", opts: ["Java Variable Manager", "Java Virtual Machine", "Java Version Manager", "Java Void Method"], ans: 1 },
+                { q: "What is the default value of a boolean in Java?", opts: ["true", "false", "null", "0"], ans: 1 },
+                { q: "Which class is used for file operations in Java?", opts: ["FileOp", "FileManager", "File", "FileStream"], ans: 2 },
+                { q: "What does 'super' keyword do?", opts: ["Creates object", "Calls parent class", "Defines interface", "Imports package"], ans: 1 },
+                { q: "Which data structure is LIFO?", opts: ["Queue", "LinkedList", "Stack", "Array"], ans: 2 },
+                { q: "What is an interface in Java?", opts: ["A class", "A contract with abstract methods", "A variable", "A package"], ans: 1 },
+                { q: "What is polymorphism?", opts: ["One method, multiple forms", "Multiple inheritance", "Data hiding", "Compile error"], ans: 0 },
+                { q: "Which exception is thrown on array out of bounds?", opts: ["NullPointerException", "ArrayIndexOutOfBoundsException", "ClassCastException", "IOException"], ans: 1 },
+                { q: "What is autoboxing?", opts: ["Auto import", "Primitive to wrapper object conversion", "Array boxing", "Memory allocation"], ans: 1 },
+                { q: "What does 'synchronized' do?", opts: ["Speeds up code", "Prevents concurrent access to a block", "Sorts a list", "Closes streams"], ans: 1 },
+            ],
+            "C++": [
+                { q: "What is a pointer in C++?", opts: ["Variable storing value", "Variable storing address", "A class type", "A loop"], ans: 1 },
+                { q: "What does 'new' operator do?", opts: ["Declares variable", "Allocates memory on heap", "Creates class", "Frees memory"], ans: 1 },
+                { q: "What is a reference variable?", opts: ["Alias for another variable", "A global variable", "A pointer type", "A compiler directive"], ans: 0 },
+                { q: "What is the difference between struct and class in C++?", opts: ["No difference", "Struct members public by default", "Class members public", "Struct has no methods"], ans: 1 },
+                { q: "What is a destructor?", opts: ["Function called on creation", "Function called on object destruction", "A constructor overload", "A static method"], ans: 1 },
+                { q: "Which is the scope resolution operator?", opts: ["->", "::", ".**", "##"], ans: 1 },
+                { q: "What is function overloading?", opts: ["Same name, different parameters", "Overwriting functions", "Hiding functions", "None"], ans: 0 },
+                { q: "What does 'virtual' keyword mean?", opts: ["Pure abstract", "Enable runtime polymorphism", "Static method", "Const method"], ans: 1 },
+                { q: "What is STL in C++?", opts: ["Standard Template Library", "System Type Language", "Structured Test Logic", "None"], ans: 0 },
+                { q: "What is a template in C++?", opts: ["UI template", "Generic class/function for any type", "HTML page", "A typedef"], ans: 1 },
+                { q: "What is a memory leak?", opts: ["Allocated memory never freed", "Stack overflow", "Null pointer", "Bus error"], ans: 0 },
+                { q: "What is RAII?", opts: ["Resource Acquisition Is Initialization", "Runtime Array Initiative", "Recursive AI Impl", "None"], ans: 0 },
+            ],
+            SQL: [
+                { q: "What does SELECT * FROM table do?", opts: ["Inserts data", "Retrieves all rows and columns", "Deletes table", "Updates records"], ans: 1 },
+                { q: "Which SQL clause filters rows?", opts: ["ORDER BY", "GROUP BY", "WHERE", "HAVING"], ans: 2 },
+                { q: "What is a PRIMARY KEY?", opts: ["A foreign key", "Unique identifier for a row", "An index", "A constraint alias"], ans: 1 },
+                { q: "What is the difference between INNER JOIN and LEFT JOIN?", opts: ["Both return same", "INNER returns matched rows only", "LEFT returns all right rows", "No difference"], ans: 1 },
+                { q: "Which aggregate function counts rows?", opts: ["SUM()", "AVG()", "COUNT()", "MAX()"], ans: 2 },
+                { q: "What does DISTINCT do?", opts: ["Removes duplicates", "Sorts records", "Joins tables", "Filters nulls"], ans: 0 },
+                { q: "What is a foreign key?", opts: ["A unique row identifier", "References primary key in another table", "A virtual column", "An index type"], ans: 1 },
+                { q: "What is normalization?", opts: ["Encrypting data", "Organizing data to reduce redundancy", "Creating indexes", "Backing up data"], ans: 1 },
+                { q: "What is a subquery?", opts: ["Second database", "A query nested inside another query", "A table alias", "A join type"], ans: 1 },
+                { q: "Which statement removes all rows from a table fast?", opts: ["DELETE", "DROP", "TRUNCATE", "REMOVE"], ans: 2 },
+                { q: "What does GROUP BY do?", opts: ["Sorts rows", "Groups rows with same values", "Filters rows", "Joins tables"], ans: 1 },
+                { q: "What is an INDEX in SQL?", opts: ["A table column", "A data structure to speed up queries", "A constraint", "A stored procedure"], ans: 1 },
+            ],
+            React: [
+                { q: "What is JSX?", opts: ["JavaScript XML – syntax extension", "A CSS framework", "A package manager", "Database query language"], ans: 0 },
+                { q: "What does useState return?", opts: ["Just the state", "State and a setter function", "A ref object", "A promise"], ans: 1 },
+                { q: "What is a prop?", opts: ["State variable", "Input passed to a component", "A lifecycle method", "A hook"], ans: 1 },
+                { q: "What does useEffect do?", opts: ["Render HTML", "Run side effects after render", "Create state", "Memoize values"], ans: 1 },
+                { q: "What is a controlled component?", opts: ["A React native component", "Form element where React manages state", "A class component", "An HOC"], ans: 1 },
+                { q: "What is the Virtual DOM?", opts: ["A browser API", "A lightweight in-memory representation of real DOM", "A server-side renderer", "A CSS engine"], ans: 1 },
+                { q: "What does React.memo do?", opts: ["Memoizes state", "Prevents re-render if props unchanged", "Caches API calls", "Creates a ref"], ans: 1 },
+                { q: "What is Context API used for?", opts: ["Routing", "Global state without prop drilling", "Fetching data", "Styling"], ans: 1 },
+                { q: "Which hook accesses a DOM element directly?", opts: ["useState", "useCallback", "useRef", "useMemo"], ans: 2 },
+                { q: "What is a key prop used for in lists?", opts: ["Styling", "Animation", "Stable identity for list items", "Event handling"], ans: 2 },
+                { q: "What does React.Fragment do?", opts: ["Creates a portal", "Groups children without adding DOM nodes", "Creates a hook", "Wraps context"], ans: 1 },
+                { q: "What is lazy loading in React?", opts: ["Delayed state update", "Loading components on demand with React.lazy", "A CSS technique", "Server rendering"], ans: 1 },
+            ],
+        };
+
+        const LANGUAGES = [
+            { id: 'JavaScript', icon: '🟨', color: 'from-yellow-400 to-amber-400' },
+            { id: 'Python', icon: '🐍', color: 'from-blue-400 to-cyan-400' },
+            { id: 'Java', icon: '☕', color: 'from-orange-400 to-red-400' },
+            { id: 'C++', icon: '⚙️', color: 'from-slate-400 to-blue-400' },
+            { id: 'SQL', icon: '🗄️', color: 'from-green-400 to-emerald-400' },
+            { id: 'React', icon: '⚛️', color: 'from-sky-400 to-indigo-400' },
+        ];
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        // STATE
+        // ─────────────────────────────────────────────────────────────────────────────
+        let selectedLangs = [];
+        let quizQuestions = [];   // {lang, q, opts, ans}
+        let currentQ = 0;
+        let userAnswers = [];     // null or index chosen
+        let score = 0;
+        let timerInterval = null;
+        let timeLeft = 60;
+        const TIME_PER_Q = 60;
+        const PASS_THRESHOLD = 60; // percent
+        const QUESTIONS_PER_LANG = 5;
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        // INIT
+        // ─────────────────────────────────────────────────────────────────────────────
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        (function renderLangs() {
+            const grid = document.getElementById('langGrid');
+            LANGUAGES.forEach(l => {
+                const card = document.createElement('div');
+                card.className = `lang-card bg-white border-2 border-gray-200 rounded-2xl p-4 flex flex-col items-center gap-2 shadow-sm`;
+                card.id = `lc-${l.id}`;
+                card.onclick = () => toggleLang(l.id, card);
+                card.innerHTML = `
+      <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${l.color} flex items-center justify-center text-2xl shadow">
+        ${l.icon}
+      </div>
+      <p class="text-sm font-semibold text-gray-700">${l.id}</p>
+      <div id="ck-${l.id}" class="w-5 h-5 rounded-full border-2 border-gray-300 flex items-center justify-center text-xs transition-all"></div>
+    `;
+                grid.appendChild(card);
+            });
+        })();
+
+        function toggleLang(id, card) {
+            const idx = selectedLangs.indexOf(id);
+            const ck = document.getElementById(`ck-${id}`);
+            if (idx === -1) {
+                selectedLangs.push(id);
+                card.classList.add('selected');
+                ck.className = 'w-5 h-5 rounded-full bg-indigo-600 flex items-center justify-center text-xs text-white transition-all';
+                ck.innerHTML = '✓';
+            } else {
+                selectedLangs.splice(idx, 1);
+                card.classList.remove('selected');
+                ck.className = 'w-5 h-5 rounded-full border-2 border-gray-300 flex items-center justify-center text-xs transition-all';
+                ck.innerHTML = '';
+            }
+            document.getElementById('selCount').textContent = `${selectedLangs.length} language(s) selected`;
+            document.getElementById('startBtn').disabled = selectedLangs.length === 0;
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        // START TEST
+        // ─────────────────────────────────────────────────────────────────────────────
+        function startTest() {
+            quizQuestions = [];
+            selectedLangs.forEach(lang => {
+                const pool = shuffle(QB[lang]).slice(0, QUESTIONS_PER_LANG);
+                pool.forEach(item => quizQuestions.push({ lang, ...item }));
+            });
+            quizQuestions = shuffle(quizQuestions);
+            userAnswers = new Array(quizQuestions.length).fill(null);
+            currentQ = 0; score = 0;
+
+            // Update breadcrumb
+            document.getElementById('bc1').className = 'text-indigo-300';
+            document.getElementById('bc2').className = 'text-white font-semibold';
+
+            showPage('page2');
+            renderQuestion();
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        // RENDER QUESTION
+        // ─────────────────────────────────────────────────────────────────────────────
+        function renderQuestion() {
+            clearInterval(timerInterval);
+            const q = quizQuestions[currentQ];
+            const total = quizQuestions.length;
+
+            document.getElementById('questionArea').classList.remove('fade');
+            void document.getElementById('questionArea').offsetWidth;
+            document.getElementById('questionArea').classList.add('fade');
+
+            document.getElementById('quizLangBadge').textContent = `${q.lang}`;
+            document.getElementById('qProgress').textContent = `Q ${currentQ + 1} of ${total}`;
+            document.getElementById('progressBar').style.width = `${((currentQ + 1) / total) * 100}%`;
+            document.getElementById('scoreDisplay').textContent = `Score: ${score}`;
+            document.getElementById('qLang').textContent = q.lang;
+            document.getElementById('qText').textContent = q.q;
+
+            // Options
+            const optsArea = document.getElementById('optionsArea');
+            optsArea.innerHTML = '';
+            q.opts.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'opt-btn w-full text-left border-2 border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 flex items-center gap-3 bg-white';
+                btn.id = `opt-${i}`;
+                const already = userAnswers[currentQ];
+                btn.innerHTML = `
+      <span class="w-7 h-7 rounded-lg bg-gray-100 text-xs font-bold text-gray-500 flex items-center justify-center shrink-0">
+        ${String.fromCharCode(65 + i)}
+      </span>
+      ${opt}
+    `;
+                if (already !== null) {
+                    // Already answered – show result
+                    if (i === q.ans) btn.classList.add('correct-opt');
+                    if (i === already && already !== q.ans) btn.classList.add('wrong-opt');
+                    if (i === already && already === q.ans) btn.classList.add('correct-opt');
+                } else {
+                    btn.onclick = () => selectAnswer(i);
+                }
+                optsArea.appendChild(btn);
+            });
+
+            // Nav buttons
+            document.getElementById('prevBtn').disabled = currentQ === 0;
+            const isLast = currentQ === total - 1;
+            document.getElementById('nextBtn').classList.toggle('hidden', isLast);
+            document.getElementById('submitBtn').classList.toggle('hidden', !isLast);
+
+            // Start timer only if not answered
+            if (userAnswers[currentQ] === null) {
+                timeLeft = TIME_PER_Q;
+                startTimer();
+            } else {
+                setTimerDisplay(0);
+            }
+        }
+
+        function startTimer() {
+            timeLeft = TIME_PER_Q;
+            updateTimerUI();
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerUI();
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    autoAdvance();
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            document.getElementById('timerText').textContent = timeLeft;
+            const circumference = 106.8;
+            const offset = circumference * (1 - timeLeft / TIME_PER_Q);
+            document.getElementById('timerRing').style.strokeDashoffset = offset;
+            const color = timeLeft > 20 ? '#a5b4fc' : timeLeft > 10 ? '#fbbf24' : '#f87171';
+            document.getElementById('timerRing').setAttribute('stroke', color);
+        }
+
+        function setTimerDisplay(secs) {
+            document.getElementById('timerText').textContent = secs;
+            document.getElementById('timerRing').style.strokeDashoffset = 106.8;
+            document.getElementById('timerRing').setAttribute('stroke', '#d1d5db');
+        }
+
+        function autoAdvance() {
+            // Mark as unanswered (skip)
+            if (userAnswers[currentQ] === null) {
+                // Leave as null - no score
+                const total = quizQuestions.length;
+                if (currentQ < total - 1) {
+                    currentQ++;
+                    renderQuestion();
+                } else {
+                    submitTest();
+                }
+            }
+        }
+
+        function selectAnswer(idx) {
+            if (userAnswers[currentQ] !== null) return;
+            clearInterval(timerInterval);
+            userAnswers[currentQ] = idx;
+            const q = quizQuestions[currentQ];
+            if (idx === q.ans) score++;
+
+            // Highlight
+            q.opts.forEach((_, i) => {
+                const btn = document.getElementById(`opt-${i}`);
+                btn.onclick = null;
+                if (i === q.ans) btn.classList.add('correct-opt');
+                if (i === idx && idx !== q.ans) btn.classList.add('wrong-opt');
+            });
+            document.getElementById('scoreDisplay').textContent = `Score: ${score}`;
+
+            // Auto advance after 900ms
+            setTimeout(() => {
+                const total = quizQuestions.length;
+                const isLast = currentQ === total - 1;
+                if (!isLast) {
+                    currentQ++;
+                    renderQuestion();
+                } else {
+                    document.getElementById('nextBtn').classList.add('hidden');
+                    document.getElementById('submitBtn').classList.remove('hidden');
+                }
+            }, 900);
+        }
+
+        function nextQ() {
+            if (currentQ < quizQuestions.length - 1) { currentQ++; renderQuestion(); }
+        }
+        function prevQ() {
+            if (currentQ > 0) { currentQ--; renderQuestion(); }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        // SUBMIT TEST
+        // ─────────────────────────────────────────────────────────────────────────────
+        function submitTest() {
+            clearInterval(timerInterval);
+            const total = quizQuestions.length;
+            const pct = Math.round((score / total) * 100);
+            const passed = pct >= PASS_THRESHOLD;
+
+            // Breadcrumb
+            document.getElementById('bc2').className = 'text-indigo-300';
+            document.getElementById('bc3').className = 'text-white font-semibold';
+
+            // Set header
+            const header = document.getElementById('resultHeader');
+            header.className = `px-6 py-8 text-center ${passed
+                ? 'bg-gradient-to-br from-green-500 to-emerald-600'
+                : 'bg-gradient-to-br from-red-500 to-rose-600'}`;
+            document.getElementById('resultEmoji').textContent = passed ? '🎉' : '😔';
+            document.getElementById('resultTitle').textContent = passed ? 'Congratulations! You Passed!' : 'Better Luck Next Time!';
+            document.getElementById('resultSubtitle').textContent = passed
+                ? 'You qualify for the next round. Please upload your resume below.'
+                : `You scored ${pct}%. The passing mark is ${PASS_THRESHOLD}%.`;
+
+            // Stats
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statCorrect').textContent = score;
+            document.getElementById('statWrong').textContent = total - score;
+            document.getElementById('scorePct').textContent = `${pct}%`;
+
+            // Animate score ring
+            const circumference = 351.9;
+            const ring = document.getElementById('scoreRing');
+            ring.setAttribute('stroke', passed ? '#22c55e' : '#ef4444');
+            setTimeout(() => {
+                ring.style.strokeDashoffset = circumference * (1 - pct / 100);
+            }, 200);
+
+            // Show/hide sections
+            document.getElementById('resumeSection').classList.toggle('hidden', !passed);
+            document.getElementById('failSection').classList.toggle('hidden', passed);
+
+            showPage('page3');
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        // RESUME UPLOAD
+        // ─────────────────────────────────────────────────────────────────────────────
+        let selectedFile = null;
+        const ALLOWED_TYPES = ['application/pdf',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+        const MAX_SIZE = 5 * 1024 * 1024; // 5MB
+
+        function handleDrop(event) {
+            event.preventDefault();
+            document.getElementById('dropZone').classList.remove('drag-over');
+            const file = event.dataTransfer.files[0];
+            if (file) handleFile(file);
+        }
+
+        function handleFile(file) {
+            if (!file) return;
+            if (!ALLOWED_TYPES.includes(file.type)) {
+                showToast('❌ Only PDF, DOC, DOCX files are accepted', false);
+                return;
+            }
+            if (file.size > MAX_SIZE) {
+                showToast('❌ File exceeds 5 MB limit', false);
+                return;
+            }
+            selectedFile = file;
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = (file.size / 1024).toFixed(1) + ' KB';
+            document.getElementById('fileInfo').classList.remove('hidden');
+            document.getElementById('uploadBtn').disabled = false;
+        }
+
+        function removeFile() {
+            selectedFile = null;
+            document.getElementById('resumeInput').value = '';
+            document.getElementById('fileInfo').classList.add('hidden');
+            document.getElementById('uploadBtn').disabled = true;
+        }
+
+        function submitResume() {
+            if (!selectedFile) return;
+            // Simulate upload
+            const btn = document.getElementById('uploadBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Uploading...';
+            setTimeout(() => {
+                btn.textContent = '✅ Resume Submitted!';
+                showToast('🎉 Your resume has been submitted successfully! We will be in touch soon.', true);
+            }, 1800);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        // UTILITIES
+        // ─────────────────────────────────────────────────────────────────────────────
+        function retakeTest() {
+            selectedLangs = [];
+            // Reset lang cards
+            LANGUAGES.forEach(l => {
+                const card = document.getElementById(`lc-${l.id}`);
+                const ck = document.getElementById(`ck-${l.id}`);
+                card.classList.remove('selected');
+                ck.className = 'w-5 h-5 rounded-full border-2 border-gray-300 flex items-center justify-center text-xs transition-all';
+                ck.innerHTML = '';
+            });
+            document.getElementById('selCount').textContent = '0 language(s) selected';
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('bc1').className = 'text-white font-semibold';
+            document.getElementById('bc2').className = 'text-indigo-400';
+            document.getElementById('bc3').className = 'text-indigo-400';
+            removeFile();
+            document.getElementById('uploadBtn').disabled = true;
+            document.getElementById('uploadBtn').textContent = 'Submit Resume →';
+            showPage('page1');
+        }
+
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showToast(msg, success) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = `fixed bottom-6 right-6 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-medium transition-all duration-500 z-50 max-w-xs ${success ? 'bg-green-600' : 'bg-red-500'}`;
+            t.classList.remove('translate-y-20', 'opacity-0');
+            t.classList.add('translate-y-0', 'opacity-100');
+            setTimeout(() => {
+                t.classList.add('translate-y-20', 'opacity-0');
+                t.classList.remove('translate-y-0', 'opacity-100');
+            }, 5000);
+        }
+    </script>
+</body>
+
+</html>
